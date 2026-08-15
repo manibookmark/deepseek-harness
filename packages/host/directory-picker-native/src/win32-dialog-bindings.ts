@@ -37,7 +37,10 @@ interface Koffi {
 function readUtf16(koffi: Koffi, address: unknown): string {
   const bytes = Buffer.from(koffi.view(address, 32768))
   let end = 0
-  while (end + 1 < bytes.length && bytes[end] !== 0) end += 2
+  // UTF-16LE terminates at a full NUL code unit (00 00); a single zero byte
+  // at an even offset is a legal low byte of a BMP character (every U+xx00
+  // code point, common in CJK), so it must not end the scan.
+  while (end + 1 < bytes.length && !(bytes[end] === 0 && bytes[end + 1] === 0)) end += 2
   return bytes.toString('utf16le', 0, end)
 }
 

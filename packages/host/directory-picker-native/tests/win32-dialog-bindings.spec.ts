@@ -180,6 +180,17 @@ describe('loadWin32DialogBindings over the fake COM world', () => {
     expect(world.uninitialized).toBe(1)
   })
 
+  it('keeps display names whose code units contain zero low bytes (CJK U+xx00)', async () => {
+    // 开 (U+5F00) encodes 00 5F: a NUL scan stopping at any zero byte
+    // truncates the name at the character; the full UTF-16LE terminator is
+    // 00 00, so only the real end may cut it.
+    const world = comWorld({ path: 'C:\\开放目录\\新建文件夹' })
+    installFakeKoffi(world)
+    const { loadWin32DialogBindings } = await loadBindingsModule()
+    const bindings = await loadWin32DialogBindings()
+    expect(runFolderDialog(bindings, '选择工作区目录', vi.fn())).toBe('C:\\开放目录\\新建文件夹')
+  })
+
   it('maps dismissal and the S_FALSE CoInitializeEx', async () => {
     const world = comWorld({ showHr: HRESULT_CANCELLED, coInitHr: 1 })
     installFakeKoffi(world)
